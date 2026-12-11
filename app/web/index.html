@@ -3,7 +3,8 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob: data:; worker-src 'self' blob:; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:; base-uri 'self'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Mochi Merge</title>
   <meta name="description" content="A cozy, ad-free merge game with shiba inu. Slide the pups together and watch them grow bigger and fluffier.">
@@ -26,26 +27,7 @@
 <body>
   <div id="splash"><img src="icons/Icon-192.png" alt="Mochi Merge"></div>
   <button id="upd" type="button">A new version of Mochi Merge is ready. Tap to update.</button>
-  <script>
-    // Updates: sw.js fetches the app network-first, so a normal reload is always current.
-    // A copy left open checks again when it comes back into view and offers a one-tap refresh.
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      const hadSW = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
-      }).catch(() => {});
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadSW) return;
-        const b = document.getElementById('upd');
-        b.style.display = 'block';
-        b.onclick = () => location.reload();
-      });
-    }
-    window.addEventListener('flutter-first-frame', () => {
-      const s = document.getElementById('splash');
-      s.style.opacity = 0; setTimeout(() => s.remove(), 350);
-    });
-  </script>
+  <script src="boot.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
