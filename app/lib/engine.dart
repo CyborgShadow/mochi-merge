@@ -18,7 +18,12 @@ class Rng {
     return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296;
   }
 
-  static int _imul(int a, int b) => (a * b) & 0xFFFFFFFF;
+  /// 32-bit multiply, exact on every platform. On the web ints are doubles, so a
+  /// plain a * b loses its low bits past 2^53; multiply in 16-bit halves instead.
+  static int _imul(int a, int b) {
+    final al = a & 0xFFFF, ah = (a >> 16) & 0xFFFF, bl = b & 0xFFFF, bh = (b >> 16) & 0xFFFF;
+    return (al * bl + ((((ah * bl + al * bh) & 0xFFFF) << 16) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+  }
 }
 
 /// Generic seeded function form, used by the music renderer.
