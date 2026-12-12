@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../art.dart';
 import '../engine.dart';
@@ -11,6 +13,13 @@ import 'board.dart';
 import 'sheets.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+/// The "All games" link back to cyborgshadow.com shows only in the web version.
+/// Tests flip this to check the layout with it.
+@visibleForTesting
+bool showAllGames = kIsWeb;
+
+void openAllGames() => launchUrl(Uri.parse('https://cyborgshadow.com/'), webOnlyWindowName: '_self');
 
 class Home extends StatefulWidget {
   final Game g;
@@ -38,6 +47,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   void _changed() => setState(() {});
 
+  /// Back to the title screen. The current picnic stays saved; Play picks it up again.
+  void _toMenu() {
+    g.click();
+    g.save();
+    g.open(Sheet.start);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) => g.lifecycle(state == AppLifecycleState.resumed);
 
@@ -47,6 +63,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (k == LogicalKeyboardKey.escape) {
       if (g.sheet == Sheet.start) {
         g.playPressed();
+      } else if (g.sheet == Sheet.none) {
+        _toMenu();
       } else if (g.sheet != Sheet.none && g.sheet != Sheet.over) {
         g.close();
       }
@@ -84,10 +102,20 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final wide = !narrow || landscapeShort;
     final pad = mq.padding;
     final edge = narrow ? 8.0 : 16.0;
-    final headerH = narrow ? 40.0 : 48.0;
+    final headerH = narrow ? 44.0 : 48.0;
     final top = math.max(narrow ? 8.0 : 12.0, pad.top);
     final hh = top + headerH;
     final s = g.run;
+
+    // Top-left way back: "Menu" while playing, "All games" (web only) on the title screen.
+    final Widget? back = g.sheet == Sheet.start
+        ? (showAllGames
+            ? BackPill('All games', label: 'Back to all games on cyborgshadow.com', onTap: () {
+                g.click();
+                openAllGames();
+              })
+            : null)
+        : BackPill('Menu', label: 'Back to menu', onTap: _toMenu);
 
     final header = Padding(
       padding: EdgeInsets.fromLTRB(math.max(edge, pad.left), top, math.max(edge, pad.right), 0),
@@ -97,8 +125,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           child: SizedBox(
             height: headerH,
             child: Row(children: [
-              PupArt(10, size: narrow ? 36 : 48),
-              const SizedBox(width: 10),
+              if (back != null) ...[back, SizedBox(width: narrow ? 8 : 12)],
+              if (back == null || w > 420) ...[PupArt(10, size: narrow ? 36 : 48), const SizedBox(width: 10)],
               Expanded(
                 child: Text('Mochi Merge',
                     // The name is a logo: it grows a little with system text, not all the way.
@@ -209,7 +237,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
 
     final content = Padding(
-      padding: EdgeInsets.fromLTRB(math.max(edge, pad.left), hh + (narrow ? 8 : 10), math.max(edge, pad.right),
+      padding: EdgeInsets.fromLTRB(math.max(edge, pad.left), hh + (narrow ? 4 : 10), math.max(edge, pad.right),
           math.max(narrow ? 8 : 16, pad.bottom)),
       child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1060), child: main)),
     );

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mochi_merge/game.dart';
 import 'package:mochi_merge/engine.dart';
 import 'package:mochi_merge/main.dart';
+import 'package:mochi_merge/ui/home.dart' show showAllGames;
 
 const devices = <String, (Size, double, EdgeInsets)>{
   'small320': (Size(320, 568), 1.0, EdgeInsets.only(top: 20)),
@@ -35,6 +36,8 @@ Future<void> loadFonts() async {
 void main() {
   final shots = Platform.environment['SHOTS'] == '1';
   setUpAll(loadFonts);
+  // The "All games" link is web only; show it here so every layout is checked with it.
+  setUp(() => showAllGames = true);
 
   for (final e in devices.entries) {
     for (final dark in [false, true]) {
@@ -72,8 +75,28 @@ void main() {
         // ignore: avoid_print
         print('DBG ${g.mode} ${g.run!.over} ${g.run!.score} ${g.sheet}');
         await shot('1-start');
+        expect(find.bySemanticsLabel('Back to all games on cyborgshadow.com'), findsOneWidget);
+        expect(find.bySemanticsLabel('Back to menu'), findsNothing);
+        expect(tester.getSize(find.bySemanticsLabel('Back to all games on cyborgshadow.com')).height, greaterThanOrEqualTo(44));
         g.playPressed();
         await shot('2-game');
+        expect(find.bySemanticsLabel('Back to all games on cyborgshadow.com'), findsNothing);
+        final menu = find.bySemanticsLabel('Back to menu');
+        expect(menu, findsOneWidget);
+        final menuBox = tester.getRect(menu);
+        expect(menuBox.height, greaterThanOrEqualTo(44));
+        expect(menuBox.width, greaterThanOrEqualTo(44));
+        // Menu goes back to the title screen and keeps the picnic; Play picks it back up.
+        g.run!.score = 42;
+        final before = g.run;
+        await tester.tap(menu);
+        await shot('2b-menu');
+        expect(g.sheet, Sheet.start);
+        expect(g.run, same(before));
+        g.playPressed();
+        await tester.pump();
+        expect(g.sheet, Sheet.none);
+        expect(g.run!.score, 42);
         // A busy blanket with every pup size, a treat and a star pup.
         final r = g.run!;
         r.b.tiles.clear();
